@@ -27,14 +27,22 @@
     <!-- HUD Header Panel -->
     <header id="hud-header" class="hud-header">
       <div class="brand-section">
-        <div class="brand-title">
-          <span class="brand-dot"></span>AEGIS
-        </div>
-        <div id="hud-clock" class="hud-clock">00:00:00</div>
+        <h1 class="brand-title">
+          <span class="t-primary">PROJECT</span> <span class="t-alt">AEGIS</span>
+        </h1>
+        <div class="brand-sub">ARTIFICIAL INTELLIGENCE — DEFENSE SYNERGY</div>
       </div>
 
       <!-- Header Controls -->
       <div class="header-controls">
+        <div id="hud-clock" class="hud-clock">00:00:00</div>
+
+        <button id="toggle-left-panel" class="hud-btn panel-toggle" title="Toggle left panels" aria-label="Toggle left panels" aria-pressed="true">
+          <i data-lucide="panel-left"></i>
+        </button>
+        <button id="toggle-right-panel" class="hud-btn panel-toggle" title="Toggle right panels" aria-label="Toggle right panels" aria-pressed="true">
+          <i data-lucide="panel-right"></i>
+        </button>
         <!-- Persona Toggle Switcher -->
         <div class="persona-toggle-container">
           <div id="persona-toggle" class="toggle-switch" title="Toggle Mode">
@@ -42,18 +50,54 @@
           </div>
         </div>
 
-        <button id="open-settings-btn" class="hud-btn" title="Settings" aria-label="Open Settings" style="padding: 8px 10px;">
+        <button id="open-settings-btn" class="hud-btn" title="Settings" aria-label="Open Settings">
           <i data-lucide="sliders-horizontal"></i>
         </button>
       </div>
     </header>
 
-    <!-- Main Workspace (Sidebar + Chat) -->
+    <div class="dashboard">
+
+    <!-- Left Telemetry Column (decorative) -->
+    <aside class="dash-col dash-left" aria-hidden="true">
+      <div class="status-block">
+        <div>SYSTEM STATUS: <b id="dash-status">ACTIVE</b></div>
+        <div>THREAT LEVEL: <b id="dash-threat">NEGLIGIBLE</b></div>
+        <div>PROTOCOL: <b class="alt">AEGIS</b></div>
+        <div>NEURAL NETWORK: <b id="dash-neural">98.4%</b></div>
+      </div>
+
+      <section class="hud-panel">
+        <div class="panel-title">TARGET ACQUISITION <span>// SWEEP</span></div>
+        <canvas id="radar-canvas" class="radar-canvas"></canvas>
+      </section>
+
+      <section class="hud-panel">
+        <div class="panel-title">DIAGNOSTICS</div>
+        <div class="metric" data-base="92"><span>NEURAL SYNC</span><b class="metric-val">0%</b><div class="meter"><i></i></div></div>
+        <div class="metric" data-base="74"><span>CORE THERMALS</span><b class="metric-val">0%</b><div class="meter"><i></i></div></div>
+        <div class="metric alt" data-base="38"><span>FIREWALL LOAD</span><b class="metric-val">0%</b><div class="meter"><i></i></div></div>
+        <div class="metric" data-base="86"><span>SHIELD MATRIX</span><b class="metric-val">0%</b><div class="meter"><i></i></div></div>
+      </section>
+
+      <section class="hud-panel panel-fill">
+        <div class="panel-title">SYSTEM LOAD <span id="dash-scan" class="blink">SCANNING...</span></div>
+        <div id="mini-bars" class="mini-bars"></div>
+      </section>
+    </aside>
+
+    <!-- Main Workspace (Avatar + Chat) -->
     <div class="main-content">
 
       <!-- AI HUD Avatar Panel -->
       <aside class="avatar-sidebar">
         <div id="avatar-widget" class="avatar-widget">
+          <!-- Dual-tone segmented ring (secondary persona color) -->
+          <svg class="alt-ring" viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r="98" stroke="var(--color-alt)" stroke-width="3" fill="none" stroke-dasharray="40 22 6 22" />
+            <circle cx="100" cy="100" r="86" stroke="var(--color-primary)" stroke-width="5" fill="none" stroke-dasharray="2 6" opacity="0.5" />
+          </svg>
+
           <!-- Animated HUD Tech Ring (Outer Gear Notches) -->
           <svg class="hex-ring" viewBox="0 0 200 200">
             <circle cx="100" cy="100" r="92" stroke="var(--color-primary)" stroke-width="2" fill="none" stroke-dasharray="14 8" />
@@ -188,6 +232,28 @@
       </main>
 
     </div>
+
+    <!-- Right Telemetry Column (decorative) -->
+    <aside class="dash-col dash-right" aria-hidden="true">
+      <section class="hud-panel">
+        <div class="panel-title">AUDIO SPECTRUM <span>// COGNITIVE ANALYSIS</span></div>
+        <canvas id="spectrum-canvas" class="spectrum-canvas"></canvas>
+      </section>
+
+      <section class="hud-panel">
+        <div class="panel-title">GLOBAL DEPLOYMENT</div>
+        <div class="metric" data-base="97"><span>NA-EAST NODE</span><b class="metric-val">0%</b><div class="meter"><i></i></div></div>
+        <div class="metric alt" data-base="64"><span>EU-CENTRAL NODE</span><b class="metric-val">0%</b><div class="meter"><i></i></div></div>
+        <div class="metric" data-base="88"><span>APAC-SOUTH NODE</span><b class="metric-val">0%</b><div class="meter"><i></i></div></div>
+      </section>
+
+      <section class="hud-panel panel-fill">
+        <div class="panel-title">NANOTECH INTEGRITY <span>// LOG</span></div>
+        <div id="log-stream" class="log-stream"></div>
+      </section>
+    </aside>
+
+    </div><!-- /.dashboard -->
   </div>
 
   <!-- Overhauled High-Tech Settings Configuration Modal -->
