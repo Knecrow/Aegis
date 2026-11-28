@@ -58,11 +58,11 @@ const WELCOME_QUOTES = {
   ],
 };
 
+// Free-tier models, fastest first. Check https://aistudio.google.com/docs/deprecations when replies stop working.
 const FALLBACK_MODELS = [
-  'gemini-2.0-flash',
-  'gemini-1.5-flash',
-  'gemini-1.5-pro',
-  'gemini-2.0-flash-lite',
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
 ];
 
 function getRandomQuote(persona) {
@@ -1035,7 +1035,7 @@ function getOfflineTacticalResponse(userPrompt, persona) {
 }
 
 async function callGeminiApi(userPrompt) {
-  const cleanKey = encodeURIComponent((state.apiKey || '').trim());
+  const cleanKey = (state.apiKey || '').trim();
   const systemInstruction = SYSTEM_PROMPTS[state.persona];
   const contents = [
     ...state.chatHistory.slice(-6),
@@ -1052,10 +1052,11 @@ async function callGeminiApi(userPrompt) {
 
   for (const model of FALLBACK_MODELS) {
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${cleanKey}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // Key in a header keeps it out of URLs (browser history, proxy logs)
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cleanKey },
         body: JSON.stringify(bodyData),
       });
 
