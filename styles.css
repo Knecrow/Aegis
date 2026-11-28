@@ -309,6 +309,66 @@ body.hide-right .dash-right { display: none; }
 
 .blink { animation: blink 1.1s steps(2, start) infinite; }
 
+/* Pulse-link arrival: panel border lights up briefly */
+.hud-panel.panel-ping {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 18px rgba(var(--color-primary-rgb), 0.35), inset 0 0 14px rgba(var(--color-primary-rgb), 0.12);
+  transition: border-color 0.1s ease, box-shadow 0.1s ease;
+}
+
+/* ==========================================================================
+   4c. BOOT-UP SEQUENCE (runs once on load)
+   ========================================================================== */
+.brand-title span { animation: titleFlicker 1.1s steps(1, end) both; }
+.brand-title .t-alt { animation-delay: 0.25s; }
+.brand-sub { animation: bootFade 0.8s ease 0.6s both; }
+.header-controls { animation: bootFade 0.8s ease 0.9s both; }
+
+/* `scale` composes with the JS/CSS transforms already on these elements */
+.avatar-widget { animation: coreBoot 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both; }
+
+.status-block,
+.hud-panel { animation: panelBoot 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.dash-col > :nth-child(1) { animation-delay: 0.7s; }
+.dash-col > :nth-child(2) { animation-delay: 0.85s; }
+.dash-col > :nth-child(3) { animation-delay: 1s; }
+.dash-col > :nth-child(4) { animation-delay: 1.15s; }
+
+.chat-section { animation: bootRise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 1.1s both; }
+
+@keyframes titleFlicker {
+  0%   { opacity: 0; }
+  10%  { opacity: 1; }
+  15%  { opacity: 0.1; }
+  30%  { opacity: 1; }
+  35%  { opacity: 0.3; }
+  45%, 100% { opacity: 1; }
+}
+@keyframes bootFade { from { opacity: 0; } }
+@keyframes bootRise { from { opacity: 0; translate: 0 18px; } }
+@keyframes coreBoot {
+  0%   { opacity: 0; scale: 0.35; rotate: -90deg; filter: brightness(3); }
+  60%  { opacity: 1; filter: brightness(1.6); }
+  100% { scale: 1; rotate: 0deg; filter: none; }
+}
+@keyframes panelBoot {
+  0%   { opacity: 0; clip-path: inset(0 0 100% 0); }
+  50%  { opacity: 1; }
+  70%  { opacity: 0.4; }
+  100% { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+
+/* ==========================================================================
+   4d. REDUCED MOTION — calm everything for motion-sensitive users
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* ==========================================================================
    5. HEADER HUD
    ========================================================================== */

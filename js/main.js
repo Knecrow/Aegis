@@ -127,6 +127,21 @@ let typingRippleOrigin = { x: window.innerWidth / 2, y: window.innerHeight - 50 
 let themeColorProgress = 0;
 let targetThemeColorProgress = 0;
 
+/** Smoothed mouse offset from screen center (-1..1) driving swarm parallax */
+let parallaxX = 0;
+let parallaxY = 0;
+const PARALLAX_PX = 38;
+
+const reduceMotionMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+const reduceMotion = () => reduceMotionMQ.matches;
+/** 1 normally, slower when the OS asks for reduced motion; refreshed each frame */
+let motionScale = 1;
+
+/** Expanding color ripple from the core on persona switch */
+let personaWave = null;
+/** Data pulses travelling from the core to side panels */
+let panelPulses = [];
+
 window.addEventListener('mousemove', (e) => {
   mouseX = e.clientX;
   mouseY = e.clientY;
@@ -160,8 +175,12 @@ class SwarmBot {
     this.y = Math.random() * canvas.height;
     this.vx = (Math.random() - 0.5) * 0.4;
     this.vy = (Math.random() - 0.5) * 0.4;
-    this.radius = Math.random() * 2 + 1.2;
-    this.baseOrbitRadius = Math.random() * 140 + 75;
+    // depth 0.35 (far) .. 1 (near): far bots are smaller, dimmer, orbit wider and shift against the cursor
+    this.depth = Math.random() * 0.65 + 0.35;
+    this.radius = (Math.random() * 1.2 + 0.9) * (0.5 + this.depth);
+    this.baseOrbitRadius = Math.random() * 140 + 75 + (1 - this.depth) * 120;
+    this.rx = this.x;
+    this.ry = this.y;
     this.targetOrbitRadius = this.baseOrbitRadius;
     this.orbitRadius = this.baseOrbitRadius;
     this.orbitAngle = Math.random() * Math.PI * 2;
@@ -190,7 +209,7 @@ class SwarmBot {
       if (Math.random() < 0.04) currentOrbitSpeed *= 1.8;
     }
 
-    this.orbitAngle += currentOrbitSpeed * (state.particlesSpeed || 1.0);
+    this.orbitAngle += currentOrbitSpeed * (state.particlesSpeed || 1.0) * motionScale;
 
     const desiredX = targetX + Math.cos(this.orbitAngle) * this.orbitRadius;
     const desiredY = targetY + Math.sin(this.orbitAngle) * this.orbitRadius;
@@ -233,14 +252,19 @@ class SwarmBot {
     this.x += this.vx;
     this.y += this.vy;
 
-    this.currentAlpha = Math.min(1.0, this.alpha + talkPulse * 0.4 + vocalEnergy * 0.3);
-    this.glowBlur = isTalking ? 16 : 8;
+    this.currentAlpha = Math.min(1.0, this.alpha + talkPulse * 0.4 + vocalEnergy * 0.3) * (0.45 + this.depth * 0.55);
+    this.glowBlur = (isTalking ? 16 : 8) * this.depth;
 
     // Screen boundary wrapping
     if (this.x < 0) this.x = canvas.width;
     if (this.x > canvas.width) this.x = 0;
     if (this.y < 0) this.y = canvas.height;
     if (this.y > canvas.height) this.y = 0;
+
+    // Render position: near layer follows the cursor, far layer drifts the other way
+    const shift = (this.depth - 0.65) * PARALLAX_PX * 2;
+    this.rx = this.x + parallaxX * shift;
+    this.ry = this.y + parallaxY * shift;
   }
 
   draw() {
@@ -253,10 +277,10 @@ class SwarmBot {
 
     if (themeColorProgress > 0.5) {
       // Ultron: Crimson diamond lattice polygons
-      ctx.rect(this.x - this.radius, this.y - this.radius, this.radius * 2, this.radius * 2);
+      ctx.rect(this.rx - this.radius, this.ry - this.radius, this.radius * 2, this.radius * 2);
     } else {
       // JARVIS: Glowing harmonic spheres
-      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.arc(this.rx, this.ry, this.radius, 0, Math.PI * 2);
     }
 
     ctx.fillStyle = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${this.currentAlpha})`;
@@ -337,13 +361,14 @@ function drawSwarmMesh() {
     for (let j = i + 1; j < swarmBots.length; j++) {
       const b1 = swarmBots[i];
       const b2 = swarmBots[j];
-      const dist = Math.hypot(b2.x - b1.x, b2.y - b1.y);
+      const dist = Math.hypot(b2.rx - b1.rx, b2.ry - b1.ry);
       if (dist < maxConnectDist) {
-        const alpha = (1 - dist / maxConnectDist) * (isTalking ? 0.58 : 0.32);
+        // Links between far bots fade so the mesh reads as layered depth
+        const alpha = (1 - dist / maxConnectDist) * (isTalking ? 0.58 : 0.32) * Math.min(b1.depth, b2.depth);
         ctx.strokeStyle = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
         ctx.beginPath();
-        ctx.moveTo(b1.x, b1.y);
-        ctx.lineTo(b2.x, b2.y);
+        ctx.moveTo(b1.rx, b1.ry);
+        ctx.lineTo(b2.rx, b2.ry);
         ctx.stroke();
       }
     }
@@ -369,6 +394,128 @@ function drawShockwave() {
 
   shockwaveRadius += 18;
   if (shockwaveRadius > 600) shockwaveActive = false;
+}
+
+/** Center of the avatar core in viewport coordinates */
+function coreCenter() {
+  const r = avatarWidget.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+/** Big ripple of the new persona color sweeping out from the core, shoving the swarm outward */
+function triggerPersonaWave() {
+  if (reduceMotion()) return;
+  const { x, y } = coreCenter();
+  personaWave = {
+    x,
+    y,
+    radius: 40,
+    max: Math.hypot(canvas.width, canvas.height),
+    rgb: state.persona === 'ultron' ? '255, 0, 60' : '0, 210, 255',
+  };
+  swarmBots.forEach((bot) => {
+    const angle = Math.atan2(bot.y - y, bot.x - x);
+    const force = (Math.random() * 3 + 3) * bot.depth;
+    bot.vx += Math.cos(angle) * force;
+    bot.vy += Math.sin(angle) * force;
+  });
+}
+
+function drawPersonaWave() {
+  if (!personaWave) return;
+  const w = personaWave;
+  const fade = Math.max(0, 1 - w.radius / w.max);
+  ctx.save();
+  // Soft wide band plus a crisp leading edge
+  ctx.strokeStyle = `rgba(${w.rgb}, ${0.12 * fade})`;
+  ctx.lineWidth = 60;
+  ctx.beginPath();
+  ctx.arc(w.x, w.y, Math.max(0, w.radius - 30), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = `rgba(${w.rgb}, ${0.85 * fade})`;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+  w.radius += 14 + w.radius * 0.025;
+  if (w.radius >= w.max) personaWave = null;
+}
+
+/**
+ * Send glowing data pulses from the core to visible side panels.
+ * count: how many panels to hit (random pick); panels flash when a pulse lands.
+ */
+function triggerPanelPulses(count) {
+  if (reduceMotion()) return;
+  const panels = [...document.querySelectorAll('.hud-panel')].filter((p) => p.offsetParent);
+  if (!panels.length) return;
+  const { x, y } = coreCenter();
+  panels
+    .sort(() => Math.random() - 0.5)
+    .slice(0, count)
+    .forEach((el, i) => {
+      const r = el.getBoundingClientRect();
+      const toLeft = r.left + r.width / 2 < x;
+      panelPulses.push({
+        el,
+        x0: x,
+        y0: y,
+        x1: toLeft ? r.right : r.left,
+        y1: r.top + r.height / 2,
+        t: -i * 0.12, // stagger launches
+        speed: 0.022 + Math.random() * 0.01,
+      });
+    });
+}
+
+function drawPanelPulses() {
+  if (!panelPulses.length) return;
+  const { p } = personaColors();
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (let i = panelPulses.length - 1; i >= 0; i--) {
+    const pl = panelPulses[i];
+    pl.t += pl.speed;
+    if (pl.t <= 0) continue;
+    const t = Math.min(1, pl.t);
+    // Ease-in-out travel with a short trailing tail
+    const e = t * t * (3 - 2 * t);
+    const tail = Math.max(0, e - 0.12);
+    const hx = pl.x0 + (pl.x1 - pl.x0) * e;
+    const hy = pl.y0 + (pl.y1 - pl.y0) * e;
+
+    ctx.strokeStyle = `rgba(${p}, 0.08)`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pl.x0, pl.y0);
+    ctx.lineTo(pl.x1, pl.y1);
+    ctx.stroke();
+
+    const grad = ctx.createLinearGradient(
+      pl.x0 + (pl.x1 - pl.x0) * tail, pl.y0 + (pl.y1 - pl.y0) * tail, hx, hy
+    );
+    grad.addColorStop(0, `rgba(${p}, 0)`);
+    grad.addColorStop(1, `rgba(${p}, 0.95)`);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(pl.x0 + (pl.x1 - pl.x0) * tail, pl.y0 + (pl.y1 - pl.y0) * tail);
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(hx, hy, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (pl.t >= 1) {
+      pl.el.classList.add('panel-ping');
+      setTimeout(() => pl.el.classList.remove('panel-ping'), 450);
+      panelPulses.splice(i, 1);
+    }
+  }
+  ctx.restore();
 }
 
 function drawHexGrid() {
@@ -426,6 +573,14 @@ function renderCanvas(now) {
   const targetRotX = Math.max(-13, Math.min(13, -(dy / window.innerHeight) * 26));
   gazeRotateX += (targetRotX - gazeRotateX) * 0.08;
   gazeRotateY += (targetRotY - gazeRotateY) * 0.08;
+
+  // Swarm depth parallax (off under reduced motion)
+  const calm = reduceMotion();
+  motionScale = calm ? 0.3 : 1;
+  const pxTarget = calm ? 0 : (mouseX / window.innerWidth - 0.5) * 2;
+  const pyTarget = calm ? 0 : (mouseY / window.innerHeight - 0.5) * 2;
+  parallaxX += (pxTarget - parallaxX) * 0.05;
+  parallaxY += (pyTarget - parallaxY) * 0.05;
 
   // 2. LIVING CONSCIOUSNESS HEARTBEAT PULSE
   let heartbeat = 0;
@@ -563,6 +718,8 @@ function renderCanvas(now) {
 
   drawSwarmMesh();
   drawShockwave();
+  drawPersonaWave();
+  drawPanelPulses();
   drawRadar(now);
   drawSpectrum(now);
 
@@ -703,6 +860,8 @@ function tickDashboard() {
   });
 
   const busy = state.isThinking || state.isSpeaking || state.isTypewriting;
+  // Occasional idle heartbeat pulse to one panel (~every 6s)
+  if (!busy && Math.random() < 0.2) triggerPanelPulses(1);
   miniBars?.querySelectorAll('i').forEach((bar) => {
     bar.style.height = (busy ? 45 : 15) + Math.random() * 55 + '%';
   });
@@ -756,6 +915,8 @@ initPanelToggle('right');
 
 tickDashboard();
 setInterval(tickDashboard, 1200);
+// Boot sequence finale: core "powers on" each panel once the CSS boot animation lands
+setTimeout(() => triggerPanelPulses(7), 1500);
 for (let i = 0; i < 12; i++) pushLogLine();
 setInterval(pushLogLine, 900);
 
@@ -773,6 +934,8 @@ personaToggle.addEventListener('click', () => {
 function setPersona(persona) {
   state.persona = persona;
   targetThemeColorProgress = persona === 'ultron' ? 1 : 0;
+  triggerPersonaWave();
+  triggerPanelPulses(7);
 
   const emblemJarvis = document.getElementById('emblem-jarvis');
   const emblemUltron = document.getElementById('emblem-ultron');
@@ -1120,6 +1283,7 @@ function triggerHeaderFlash() {
 function triggerResponseFlash() {
   avatarWidget.classList.add('response-glow');
   setTimeout(() => avatarWidget.classList.remove('response-glow'), 700);
+  triggerPanelPulses(3);
 }
 
 function triggerScreenShake() {
