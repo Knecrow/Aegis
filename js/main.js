@@ -247,7 +247,9 @@ class SwarmBot {
     ctx.save();
     ctx.beginPath();
 
-    const rgb = lerpColorRGB(0, 210, 255, 255, 0, 60, themeColorProgress);
+    // Every third bot takes the opposing persona color for the dual-tone swarm
+    const t = this.index % 3 === 0 ? 1 - themeColorProgress : themeColorProgress;
+    const rgb = lerpColorRGB(0, 210, 255, 255, 0, 60, t);
 
     if (themeColorProgress > 0.5) {
       // Ultron: Crimson diamond lattice polygons
@@ -561,9 +563,201 @@ function renderCanvas(now) {
 
   drawSwarmMesh();
   drawShockwave();
+  drawRadar(now);
+  drawSpectrum(now);
 
   animationFrameId = requestAnimationFrame(renderCanvas);
 }
+
+/* ==========================================================================
+   DASHBOARD TELEMETRY PANELS (radar, spectrum, meters, log)
+   ========================================================================== */
+const radarCanvas = document.getElementById('radar-canvas');
+const spectrumCanvas = document.getElementById('spectrum-canvas');
+const spectrumLevels = new Array(56).fill(0);
+let radarBlips = [];
+
+/** Size a panel canvas to its CSS box at device pixel ratio; returns false when hidden. */
+function fitPanelCanvas(c) {
+  if (!c || !c.offsetWidth) return false;
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.round(c.offsetWidth * dpr);
+  const h = Math.round(c.offsetHeight * dpr);
+  if (c.width !== w || c.height !== h) {
+    c.width = w;
+    c.height = h;
+  }
+  c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  return true;
+}
+
+function personaColors() {
+  const p = lerpColorRGB(0, 210, 255, 255, 0, 60, themeColorProgress);
+  const a = lerpColorRGB(255, 42, 77, 0, 210, 255, themeColorProgress);
+  return { p: `${p.r}, ${p.g}, ${p.b}`, a: `${a.r}, ${a.g}, ${a.b}` };
+}
+
+function drawRadar(now) {
+  if (!fitPanelCanvas(radarCanvas)) return;
+  const g = radarCanvas.getContext('2d');
+  const w = radarCanvas.offsetWidth;
+  const h = radarCanvas.offsetHeight;
+  const cx = w / 2;
+  const cy = h / 2;
+  const r = Math.min(w, h) / 2 - 4;
+  const { p, a } = personaColors();
+  const sweep = (now * 0.0012) % (Math.PI * 2);
+
+  g.clearRect(0, 0, w, h);
+  g.strokeStyle = `rgba(${p}, 0.3)`;
+  g.lineWidth = 1;
+  for (let i = 1; i <= 3; i++) {
+    g.beginPath();
+    g.arc(cx, cy, (r * i) / 3, 0, Math.PI * 2);
+    g.stroke();
+  }
+  g.beginPath();
+  g.moveTo(cx - r, cy); g.lineTo(cx + r, cy);
+  g.moveTo(cx, cy - r); g.lineTo(cx, cy + r);
+  g.stroke();
+
+  // Sweep wedge
+  const grad = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+  grad.addColorStop(0, `rgba(${p}, 0.05)`);
+  grad.addColorStop(1, `rgba(${p}, 0.35)`);
+  g.fillStyle = grad;
+  g.beginPath();
+  g.moveTo(cx, cy);
+  g.arc(cx, cy, r, sweep - 0.6, sweep);
+  g.closePath();
+  g.fill();
+
+  // Respawn contacts occasionally; they glow right after the sweep passes them
+  if (radarBlips.length < 5 && Math.random() < 0.01) {
+    radarBlips.push({ ang: Math.random() * Math.PI * 2, dist: Math.random() * 0.8 + 0.15, life: 600 });
+  }
+  radarBlips = radarBlips.filter((b) => --b.life > 0);
+  radarBlips.forEach((b, i) => {
+    const behind = (sweep - b.ang + Math.PI * 2) % (Math.PI * 2);
+    const glow = Math.max(0.15, 1 - behind / Math.PI);
+    g.fillStyle = `rgba(${i % 2 ? p : a}, ${glow})`;
+    g.beginPath();
+    g.arc(cx + Math.cos(b.ang) * b.dist * r, cy + Math.sin(b.ang) * b.dist * r, 3, 0, Math.PI * 2);
+    g.fill();
+  });
+}
+
+function drawSpectrum(now) {
+  if (!fitPanelCanvas(spectrumCanvas)) return;
+  const g = spectrumCanvas.getContext('2d');
+  const w = spectrumCanvas.offsetWidth;
+  const h = spectrumCanvas.offsetHeight;
+  const mid = h / 2;
+  const n = spectrumLevels.length;
+  const bw = w / n;
+  const { p, a } = personaColors();
+  const energy = 0.5 + vocalEnergy * 0.5 + (state.isThinking ? 0.35 : 0) + (state.isListening ? 0.3 : 0);
+
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = `rgba(${p}, 0.25)`;
+  g.fillRect(0, mid, w, 1);
+
+  for (let i = 0; i < n; i++) {
+    const x = i / (n - 1);
+    const envelope = Math.exp(-((x - 0.5) ** 2) / 0.07);
+    const wave = 0.55 + 0.45 * Math.sin(now * 0.004 + i * 0.6) * Math.cos(now * 0.0017 + i * 0.23);
+    const target = Math.min(1, envelope * wave * energy * (0.8 + Math.random() * 0.4));
+    spectrumLevels[i] += (target - spectrumLevels[i]) * 0.2;
+    const bh = spectrumLevels[i] * (mid - 4);
+    g.fillStyle = `rgba(${p}, 0.9)`;
+    g.fillRect(i * bw + 1, mid - bh, bw - 2, bh);
+    g.fillStyle = `rgba(${a}, 0.85)`;
+    g.fillRect(i * bw + 1, mid + 2, bw - 2, bh * 0.8);
+  }
+}
+
+const dashStatus = document.getElementById('dash-status');
+const dashThreat = document.getElementById('dash-threat');
+const dashNeural = document.getElementById('dash-neural');
+const miniBars = document.getElementById('mini-bars');
+const logStream = document.getElementById('log-stream');
+if (miniBars) miniBars.innerHTML = '<i></i>'.repeat(18);
+
+function tickDashboard() {
+  if (dashStatus) {
+    dashStatus.textContent = state.isThinking
+      ? 'PROCESSING'
+      : state.isSpeaking || state.isTypewriting
+        ? 'TRANSMITTING'
+        : state.isListening
+          ? 'LISTENING'
+          : 'ACTIVE';
+  }
+  if (dashThreat) dashThreat.textContent = state.persona === 'ultron' ? 'CRITICAL' : 'NEGLIGIBLE';
+  if (dashNeural) dashNeural.textContent = (96 + Math.random() * 3.5).toFixed(1) + '%';
+
+  document.querySelectorAll('.metric').forEach((m) => {
+    const v = Math.max(2, Math.min(100, Number(m.dataset.base) + (Math.random() - 0.5) * 12));
+    m.querySelector('.meter i').style.width = v + '%';
+    m.querySelector('.metric-val').textContent = v.toFixed(1) + '%';
+  });
+
+  const busy = state.isThinking || state.isSpeaking || state.isTypewriting;
+  miniBars?.querySelectorAll('i').forEach((bar) => {
+    bar.style.height = (busy ? 45 : 15) + Math.random() * 55 + '%';
+  });
+}
+
+const LOG_TEMPLATES = [
+  ['ok', 'NODE-{n} HANDSHAKE ........ OK'],
+  ['ok', 'SWARM CLUSTER {n} SYNCED  0x{h}'],
+  ['', 'PACKET STREAM {h} :: {n}ms'],
+  ['', 'NEURAL WEIGHTS CHECKSUM {h}'],
+  ['ok', 'SHIELD LATTICE INTEGRITY {p}%'],
+  ['warn', 'ANOMALY TRACE SECTOR {n} :: ISOLATED'],
+  ['', 'CORE TEMP {n}.{n}C NOMINAL'],
+];
+
+function pushLogLine() {
+  if (!logStream) return;
+  const [cls, tpl] = LOG_TEMPLATES[Math.floor(Math.random() * LOG_TEMPLATES.length)];
+  const line = document.createElement('div');
+  line.className = cls;
+  const stamp = new Date().toLocaleTimeString('en-US', { hour12: false });
+  line.textContent = `> [${stamp}] ` + tpl
+    .replace(/\{n\}/g, () => Math.floor(Math.random() * 90 + 10))
+    .replace(/\{h\}/g, () => Math.floor(Math.random() * 0xffff).toString(16).toUpperCase().padStart(4, '0'))
+    .replace(/\{p\}/g, () => (95 + Math.random() * 5).toFixed(1));
+  logStream.appendChild(line);
+  while (logStream.childElementCount > 40) logStream.firstElementChild.remove();
+}
+
+/** Independent show/hide for each side column; choice persists, default hidden on narrow screens. */
+function initPanelToggle(side) {
+  const btn = document.getElementById(`toggle-${side}-panel`);
+  if (!btn) return;
+  const key = `aegis_panel_${side}`;
+  const stored = localStorage.getItem(key);
+  let visible = stored === null ? window.innerWidth > 1100 : stored === 'true';
+  const apply = () => {
+    body.classList.toggle(`hide-${side}`, !visible);
+    btn.setAttribute('aria-pressed', String(visible));
+  };
+  apply();
+  btn.addEventListener('click', () => {
+    soundFx.click();
+    visible = !visible;
+    localStorage.setItem(key, visible);
+    apply();
+  });
+}
+initPanelToggle('left');
+initPanelToggle('right');
+
+tickDashboard();
+setInterval(tickDashboard, 1200);
+for (let i = 0; i < 12; i++) pushLogLine();
+setInterval(pushLogLine, 900);
 
 resizeCanvas();
 requestAnimationFrame(renderCanvas);
