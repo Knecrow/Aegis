@@ -253,7 +253,7 @@ class SwarmBot {
     this.y += this.vy;
 
     this.currentAlpha = Math.min(1.0, this.alpha + talkPulse * 0.4 + vocalEnergy * 0.3) * (0.45 + this.depth * 0.55);
-    this.glowBlur = (isTalking ? 16 : 8) * this.depth;
+    this.glowBlur = (isTalking ? 10 : 5) * this.depth;
 
     // Screen boundary wrapping
     if (this.x < 0) this.x = canvas.width;
@@ -293,7 +293,7 @@ class SwarmBot {
 
 function initSwarm() {
   swarmBots = [];
-  const count = Math.min(Math.floor((canvas.width * canvas.height) / 8500), 220);
+  const count = Math.min(Math.floor((canvas.width * canvas.height) / 14000), 140);
   for (let i = 0; i < count; i++) {
     swarmBots.push(new SwarmBot(i));
   }
@@ -364,7 +364,7 @@ function drawSwarmMesh() {
       const dist = Math.hypot(b2.rx - b1.rx, b2.ry - b1.ry);
       if (dist < maxConnectDist) {
         // Links between far bots fade so the mesh reads as layered depth
-        const alpha = (1 - dist / maxConnectDist) * (isTalking ? 0.58 : 0.32) * Math.min(b1.depth, b2.depth);
+        const alpha = (1 - dist / maxConnectDist) * (isTalking ? 0.4 : 0.2) * Math.min(b1.depth, b2.depth);
         ctx.strokeStyle = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
         ctx.beginPath();
         ctx.moveTo(b1.rx, b1.ry);
@@ -518,37 +518,6 @@ function drawPanelPulses() {
   ctx.restore();
 }
 
-function drawHexGrid() {
-  ctx.save();
-  ctx.strokeStyle =
-    state.persona === 'jarvis'
-      ? 'rgba(0, 210, 255, 0.03)'
-      : 'rgba(255, 0, 60, 0.03)';
-  ctx.lineWidth = 1;
-
-  const hexRadius = 45;
-  const hexWidth = Math.sqrt(3) * hexRadius;
-  const hexHeight = 2 * hexRadius;
-
-  for (let y = 0; y < canvas.height + hexHeight; y += hexHeight * 0.75) {
-    for (let x = 0; x < canvas.width + hexWidth; x += hexWidth) {
-      const cx = x + (Math.floor(y / (hexHeight * 0.75)) % 2) * (hexWidth / 2);
-      const cy = y;
-      ctx.beginPath();
-      for (let i = 0; i < 6; i++) {
-        const angle = (Math.PI / 3) * i;
-        const hx = cx + hexRadius * Math.cos(angle);
-        const hy = cy + hexRadius * Math.sin(angle);
-        if (i === 0) ctx.moveTo(hx, hy);
-        else ctx.lineTo(hx, hy);
-      }
-      ctx.closePath();
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-}
-
 function renderCanvas(now) {
   fpsCounter++;
   if (now - lastFpsTime >= 1000) {
@@ -560,7 +529,7 @@ function renderCanvas(now) {
   themeColorProgress += (targetThemeColorProgress - themeColorProgress) * 0.015;
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawHexGrid();
+
 
   const avatarRect = avatarWidget.getBoundingClientRect();
   const targetX = avatarRect.left + avatarRect.width / 2 || canvas.width / 2;

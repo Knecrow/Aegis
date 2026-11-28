@@ -101,13 +101,11 @@
           <!-- Animated HUD Tech Ring (Outer Gear Notches) -->
           <svg class="hex-ring" viewBox="0 0 200 200">
             <circle cx="100" cy="100" r="92" stroke="var(--color-primary)" stroke-width="2" fill="none" stroke-dasharray="14 8" />
-            <polygon points="100 3, 184 51, 184 149, 100 197, 16 149, 16 51" stroke="var(--color-primary)" stroke-width="1.5" fill="none" opacity="0.6" />
           </svg>
           
           <!-- Counter-rotating Inner Compass Ring -->
           <svg class="hex-ring-inner" viewBox="0 0 200 200">
             <circle cx="100" cy="100" r="76" stroke="var(--color-secondary)" stroke-width="1.5" stroke-dasharray="6 4" fill="none" />
-            <polygon points="100 20, 169 60, 169 140, 100 180, 31 140, 31 60" stroke="var(--color-secondary)" stroke-width="1" fill="none" opacity="0.8" />
           </svg>
 
           <!-- Core Avatar Orb (Arc Reactor / Ultron Matrix) -->
@@ -129,7 +127,7 @@
               </defs>
 
               <!-- 100% Abstract Technical JARVIS Arc Reactor Optics -->
-              <g id="emblem-jarvis" style="opacity: 1; transition: opacity 1.8s ease-in-out;">
+              <g id="emblem-jarvis" style="opacity: 1;">
                 <!-- Concentric Precision Ring Optics -->
                 <circle cx="50" cy="50" r="42" fill="none" stroke="#00d2ff" stroke-width="1.5" stroke-dasharray="4 2" />
                 <circle cx="50" cy="50" r="34" fill="none" stroke="#0055ff" stroke-width="2" />
@@ -153,7 +151,7 @@
               </g>
 
               <!-- 100% Abstract Technical Ultron Consciousness Lattice Geometry -->
-              <g id="emblem-ultron" style="opacity: 0; transition: opacity 1.8s ease-in-out;">
+              <g id="emblem-ultron" style="opacity: 0;">
                 <!-- Jagged Outer Matrix Polygon -->
                 <polygon points="50 4, 90 27, 90 73, 50 96, 10 73, 10 27" fill="none" stroke="#ff003c" stroke-width="2" stroke-dasharray="10 4" />
                 
@@ -263,7 +261,7 @@
         <div class="modal-title">
           <i data-lucide="sliders-horizontal"></i> CONFIG <span class="config-sub-badge">SYSTEM NODE</span>
         </div>
-        <button id="close-modal-btn" class="hud-btn" aria-label="Close Settings" style="padding: 4px 8px;">
+        <button id="close-modal-btn" class="hud-btn" aria-label="Close Settings">
           <i data-lucide="x"></i>
         </button>
       </div>
@@ -274,9 +272,9 @@
       <!-- API Key Field with Eye Visibility Toggle & Easy Get Key Link -->
       <div class="form-group">
         <label for="api-key-input" class="form-label">
-          <span><i data-lucide="key-round" style="width: 13px; height: 13px; vertical-align: middle; margin-right: 4px;"></i> GEMINI API KEY</span>
+          <span><i data-lucide="key-round"></i> GEMINI API KEY</span>
           <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="get-key-link" title="Get Free Gemini Key from Google AI Studio">
-            <i data-lucide="external-link" style="width: 11px; height: 11px;"></i> GET FREE KEY
+            <i data-lucide="external-link"></i> GET FREE KEY
           </a>
         </label>
         <div class="input-key-wrapper">
@@ -287,12 +285,12 @@
             placeholder="Paste your Google AI Studio Key..."
           />
           <button id="toggle-key-vis" class="key-eye-btn" type="button" title="Toggle Visibility" aria-label="Toggle API Key Visibility">
-            <i data-lucide="eye" id="eye-icon" style="width: 14px; height: 14px;"></i>
+            <i data-lucide="eye" id="eye-icon"></i>
           </button>
         </div>
         <div class="key-status-hint">
           <span>Instant free tier key from Google AI Studio</span>
-          <span id="key-status-badge" style="color: var(--color-primary); font-weight: 600;">REQUIRED</span>
+          <span id="key-status-badge">REQUIRED</span>
         </div>
       </div>
 
@@ -300,39 +298,39 @@
       <div class="config-row-toggle">
         <div class="config-toggle-info">
           <div class="config-toggle-title">
-            <i data-lucide="volume-2" style="width: 14px; height: 14px; color: var(--color-primary);"></i> Voice Synthesis
+            <i data-lucide="volume-2"></i> Voice Synthesis
           </div>
           <div class="config-toggle-desc">Auto-read AI responses with persona voices</div>
         </div>
-        <input type="checkbox" id="tts-toggle" style="transform: scale(1.2); cursor: pointer;" checked />
+        <input type="checkbox" id="tts-toggle" aria-label="Voice synthesis" checked />
       </div>
 
       <!-- Voice Pitch Telemetry Slider -->
       <div class="slider-container">
         <div class="slider-header">
-          <span><i data-lucide="activity" style="width: 13px; height: 13px; vertical-align: middle; margin-right: 4px;"></i> Voice Modulation Pitch</span>
+          <span><i data-lucide="activity"></i> Voice Modulation Pitch</span>
           <span id="pitch-val-readout">1.0x</span>
         </div>
-        <input type="range" id="tts-pitch-slider" class="hud-range-slider" min="0.5" max="1.5" step="0.05" value="1.0" />
+        <input type="range" id="tts-pitch-slider" class="hud-range-slider" aria-label="Voice modulation pitch" min="0.5" max="1.5" step="0.05" value="1.0" />
       </div>
 
       <!-- Swarm Orbit Speed Slider -->
       <div class="slider-container">
         <div class="slider-header">
-          <span><i data-lucide="cpu" style="width: 13px; height: 13px; vertical-align: middle; margin-right: 4px;"></i> Nanotech Swarm Speed</span>
+          <span><i data-lucide="cpu"></i> Nanotech Swarm Speed</span>
           <span id="swarm-val-readout">1.0x</span>
         </div>
-        <input type="range" id="swarm-speed-slider" class="hud-range-slider" min="0.3" max="2.5" step="0.1" value="1.0" />
+        <input type="range" id="swarm-speed-slider" class="hud-range-slider" aria-label="Nanotech swarm speed" min="0.3" max="2.5" step="0.1" value="1.0" />
       </div>
 
       </div><!-- /.modal-body -->
 
       <div class="modal-footer">
         <button id="clear-chat-btn" class="config-clear-btn" type="button" aria-label="Purge chat logs">
-          <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i> PURGE LOGS
+          <i data-lucide="trash-2"></i> PURGE LOGS
         </button>
         <button id="save-settings-btn" class="config-save-btn" type="button" aria-label="Save configuration">
-          <i data-lucide="save" style="width: 14px; height: 14px;"></i> SAVE CONFIG
+          <i data-lucide="save"></i> SAVE CONFIG
         </button>
       </div>
     </div>
